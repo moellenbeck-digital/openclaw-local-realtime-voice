@@ -1,0 +1,34 @@
+# Local settings and credentials
+.DS_Store
+.env
+.env.*
+!.env.example
+.openclaw/
+*.log
+
+# Generated outputs
+node_modules/
+dist/
+build/
+coverage/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Model caches, private audio and transcripts
+models/
+weights/
+recordings/
+transcripts/
+*.onnx
+*.pt
+*.pth
+*.safetensors
+*.gguf
+ggml-*.bin
+*.wav
+*.pcm
+*.mp3
+*.m4a
+*.webm
