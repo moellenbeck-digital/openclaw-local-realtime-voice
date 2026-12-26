@@ -21,6 +21,13 @@ COPY --from=speech /opt/voice/models /opt/voice/models
 RUN /opt/voice/.venv/bin/python -c 'import vosk, onnxruntime' && /opt/voice/.local/tts/bin/python -c 'import espeakng_loader'
 COPY --chmod=0644 engine.py voice_worker.py LICENSE THIRD_PARTY.md private/create-config.mjs private/docker-entry.sh /opt/voice/
 COPY licenses/*.txt /opt/voice/licenses/
-COPY --chmod=0644 plugin/index.js plugin/worker.js plugin/package.json plugin/openclaw.plugin.json /opt/voice/plugin/
+COPY plugin/index.js plugin/worker.js plugin/package.json plugin/openclaw.plugin.json /opt/voice/plugin/
+# COPY --chmod=0644 can also set that mode on a newly created directory.
+# Keep the plugin root-owned and allow the gateway to traverse it and read its files.
+USER root
+RUN chmod 0755 /opt/voice/plugin && chmod 0644 /opt/voice/plugin/*
 USER node
+RUN test -x /opt/voice/plugin && test ! -w /opt/voice/plugin \
+    && node --check /opt/voice/plugin/index.js && node --check /opt/voice/plugin/worker.js \
+    && node -e "require('/opt/voice/plugin/package.json'); require('/opt/voice/plugin/openclaw.plugin.json')"
 ENTRYPOINT ["/bin/sh","/opt/voice/docker-entry.sh"]
