@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/wave.svg">
+  <title>Voice preview · Local Realtime Voice</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+<main>
+  <header><strong>Local Realtime Voice</strong><span>Local echo mode</span></header>
+  <h1>Voice preview</h1>
+  <p>Say a sentence in German to hear it repeated. Speak again to interrupt playback.</p>
+  <section class="monitor" aria-label="Audio monitor">
+    <div class="top"><strong id="status" role="status">Connecting …</strong><button id="stop" disabled>Stop</button></div>
+    <canvas width="1400" height="180" aria-hidden="true"></canvas>
+    <div class="stats">
+      <span>Recognition <b id="stt">—</b></span>
+      <span>Time to first audio <b id="tts">—</b></span>
+    </div>
+  </section>
+  <div class="controls">
+    <label>Voice<select id="voice"><option value="DE-F">DE-F · female</option><option value="DE-M">DE-M · male</option></select></label>
+    <label>Style<select id="style">
+      <option value="warm">Warm</option><option value="neutral">Neutral</option>
+      <option value="happy">Happy</option><option value="excited">Excited</option>
+      <option value="amused">Amused</option><option value="empathetic">Empathetic</option>
+      <option value="sad">Sad</option><option value="surprised">Surprised</option>
+      <option value="thinking">Thoughtful</option><option value="serious">Serious</option>
+      <option value="whisper">Whisper</option><option value="annoyed">Annoyed</option>
+    </select></label>
+    <button id="mic" aria-pressed="false" disabled>Start microphone</button>
+  </div>
+  <p id="heard" aria-live="polite">Microphone off. You can try the sample text first.</p>
+  <form>
+    <label for="text">Sample text</label>
+    <textarea lang="de" id="text" rows="3" maxlength="500" required>Wie schön, dass du da bist! Probier doch mal aus, wie ich mit einer anderen Stimme klinge.</textarea>
+    <button id="preview" disabled>Read aloud</button>
+  </form>
+  <footer>Tiny Voca DE · Synthetic voices · No agent connected<br>Audio and text stay on this device. Use headphones to prevent feedback.</footer>
+</main>
+</body>
+</html>

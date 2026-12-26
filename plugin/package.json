@@ -1,0 +1,37 @@
+{
+  "name": "@moellenbeck-digital/openclaw-local-realtime-voice",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "type": "module",
+  "files": [
+    "index.js",
+    "worker.js",
+    "openclaw.plugin.json",
+    "runtime/",
+    "THIRD_PARTY.md"
+  ],
+  "peerDependencies": {
+    "openclaw": ">=2026.12.18"
+  },
+  "openclaw": {
+    "extensions": [
+      "./index.js"
+    ],
+    "compat": {
+      "pluginApi": ">=2026.12.18",
+      "minGatewayVersion": "2026.12.18"
+    }
+  },
+  "description": "Local German streaming transcription and interruptible Talk for OpenClaw",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/moellenbeck-digital/openclaw-local-realtime-voice.git",
+    "directory": "plugin"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "local-realtime-voice-dev",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "pack:plugin": "node scripts/pack-plugin.js"
+  },
+  "devDependencies": {
+    "openclaw": "2026.12.18"
+  }
+}

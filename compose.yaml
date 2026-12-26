@@ -1,0 +1,95 @@
+name: openclaw-voice-lab
+x-ollama: &ollama
+  image: ollama/ollama@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5
+  environment:
+    OLLAMA_NO_CLOUD: "1"
+    OLLAMA_CONTEXT_LENGTH: "16384"
+    OLLAMA_HOST: "0.0.0.0:11434"
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  model-init:
+    <<: *ollama
+    volumes:
+      - llm:/root/.ollama
+      - ./.local/lab/ollama/models:/seed:ro
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        if [ -d /seed/manifests ] && [ ! -d /root/.ollama/models/manifests ]; then
+          mkdir -p /root/.ollama/models
+          cp -R /seed/. /root/.ollama/models/
+        fi
+        ollama serve >/dev/null 2>&1 &
+        pid=$$!
+        trap 'kill "$$pid" || true' EXIT
+        for n in $$(seq 1 60); do
+          ollama list >/dev/null 2>&1 && break
+          sleep 1
+        done
+        model=qwen3:4b-instruct-2507-q4_K_M
+        ollama show "$$model" >/dev/null 2>&1 || ollama pull "$$model"
+  ollama:
+    <<: *ollama
+    networks: [lab]
+    volumes: [llm:/root/.ollama]
+    depends_on:
+      model-init: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "ollama", "show", "qwen3:4b-instruct-2507-q4_K_M"]
+      interval: 10s
+      timeout: 8s
+      retries: 12
+  gateway:
+    build: {context: ., dockerfile: private/Dockerfile}
+    image: openclaw-voice-lab:local
+    init: true
+    networks: [lab]
+    environment:
+      OPENCLAW_STATE_DIR: /home/node/.openclaw
+      OPENCLAW_GATEWAY_PORT: "18894"
+      OPENCLAW_SKIP_CRON: "1"
+      OPENCLAW_SKIP_CHANNELS: "1"
+    volumes:
+      - state:/home/node/.openclaw
+      - ./.local/lab/roster:/roster:ro
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    depends_on:
+      ollama: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:18894/readyz').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    stop_grace_period: 30s
+  localhost:
+    image: openclaw-voice-lab:local
+    pull_policy: never
+    networks: [default, lab]
+    ports: ["127.0.0.1:18894:18894"]
+    depends_on:
+      gateway: {condition: service_healthy}
+    cap_drop: [ALL]
+    read_only: true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:18894/readyz').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    security_opt: ["no-new-privileges:true"]
+    entrypoint: ["node", "-e"]
+    command:
+      - |
+        const net = require('node:net')
+        net.createServer(client => {
+          const upstream = net.connect(18894, 'gateway')
+          client.on('error', () => upstream.destroy()).on('close', () => upstream.destroy())
+          upstream.on('error', () => client.destroy()).on('close', () => client.destroy())
+          client.pipe(upstream).pipe(client)
+        }).listen(18894, '0.0.0.0')
+volumes:
+  llm:
+  state:
+networks:
+  lab: {internal: true}

@@ -32,3 +32,6 @@ ggml-*.bin
 *.mp3
 *.m4a
 *.webm
+
+# External runtimes and local scratch files
+.local/

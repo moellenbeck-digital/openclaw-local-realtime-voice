@@ -1,0 +1,101 @@
+name: Test and publish
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: voice-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - name: Validate release archives and image
+        run: scripts/check-release.sh
+      - name: Install local test dependencies
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          python3 -m venv .local/tools
+          .local/tools/bin/pip install uv==0.13.15
+          PATH="$PWD/.local/tools/bin:$PATH" ./setup-plugin.sh --stream-only
+          curl -fsSL --retry 3 https://github.com/marselnenaj/tiny-voca-de/releases/download/v0.2.0/sample-DE-F.wav -o .local/plugin-probe.wav
+      - name: Test German streaming audio and session handling
+        run: |
+          .venv/bin/python -m unittest discover -s tests -p test_session.py
+          npm test
+
+  publish:
+    needs: test
+    if: github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      packages: write
+    env:
+      IMAGE: ghcr.io/moellenbeck-digital/openclaw-local-realtime-voice
+      PACKAGE: '@moellenbeck-digital/openclaw-local-realtime-voice'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+          registry-url: https://npm.pkg.github.com
+          scope: '@moellenbeck-digital'
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - name: Check version and rebuild from the tag
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          scripts/check-release.sh "$GITHUB_REF_NAME"
+          echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+      - name: Publish the multi-platform image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          scripts/image/build.sh --platform linux/amd64,linux/arm64 --push -t "$IMAGE:$VERSION" -t "$IMAGE:latest"
+          docker buildx imagetools inspect "$IMAGE:$VERSION"
+      - name: Publish the exact npm archive to GitHub Packages
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+        run: |
+          file="dist/moellenbeck-digital-openclaw-local-realtime-voice-$VERSION.tgz"
+          registry=https://npm.pkg.github.com
+          if ! npm view "$PACKAGE@$VERSION" version --registry="$registry" >/dev/null 2>&1; then
+            npm publish "$file" --registry="$registry" --ignore-scripts
+          fi
+          expected="sha512-$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)"
+          test "$(npm view "$PACKAGE@$VERSION" dist.integrity --registry="$registry")" = "$expected"
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          awk '/^## / { if (seen++) exit; next } seen' Changelog.md > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Local Realtime Voice $GITHUB_REF_NAME" \
+            --notes-file "$RUNNER_TEMP/notes.md" dist/*.tgz dist/*.tar.gz dist/*.sha256

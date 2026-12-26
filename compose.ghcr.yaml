@@ -1,0 +1,9 @@
+# Optional release relay. Use with compose.yaml.
+services:
+  localhost:
+    image: ghcr.io/moellenbeck-digital/openclaw-local-realtime-voice:0.1.0
+    pull_policy: missing
+    entrypoint: ["/voice"]
+    command: ["relay"]
+    healthcheck:
+      test: ["CMD", "/voice", "check"]

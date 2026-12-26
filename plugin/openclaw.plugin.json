@@ -1,0 +1,11 @@
+{
+  "id": "local-realtime-voice",
+  "name": "Local Realtime Voice",
+  "description": "German streaming transcription and Talk with Vosk, Silero and Tiny Voca DE.",
+  "categories": ["voice"],
+  "contracts": {
+    "realtimeTranscriptionProviders": ["local-realtime-voice"],
+    "realtimeVoiceProviders": ["local-realtime-voice"]
+  },
+  "configSchema": { "type": "object", "properties": {}, "additionalProperties": false }
+}
