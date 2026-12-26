@@ -5,12 +5,17 @@ on:
     branches: [main]
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      resume_tag:
+        description: Existing stable tag with a published GHCR image to finish releasing
+        required: false
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: voice-${{ github.ref }}
+  group: voice-${{ inputs.resume_tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -21,6 +26,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          ref: ${{ inputs.resume_tag && format('refs/tags/{0}', inputs.resume_tag) || github.sha }}
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
@@ -45,19 +51,23 @@ jobs:
 
   publish:
     needs: test
-    if: github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    if: >-
+      (github.ref_type == 'tag' && startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && startsWith(inputs.resume_tag, 'v'))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: write
       packages: write
     env:
+      RELEASE_TAG: ${{ inputs.resume_tag || github.ref_name }}
       IMAGE: ghcr.io/moellenbeck-digital/openclaw-local-realtime-voice
       PACKAGE: '@moellenbeck-digital/openclaw-local-realtime-voice'
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          ref: ${{ inputs.resume_tag && format('refs/tags/{0}', inputs.resume_tag) || github.sha }}
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
@@ -71,21 +81,30 @@ jobs:
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
       - name: Check version and rebuild from the tag
         run: |
-          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          scripts/check-release.sh "$GITHUB_REF_NAME"
-          echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          scripts/check-release.sh "$RELEASE_TAG"
+          npm publish ./dist/*.tgz --ignore-scripts --registry=https://npm.pkg.github.com --dry-run
+          echo "VERSION=${RELEASE_TAG#v}" >> "$GITHUB_ENV"
       - name: Publish the multi-platform image
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          scripts/image/build.sh --platform linux/amd64,linux/arm64 --push -t "$IMAGE:$VERSION" -t "$IMAGE:latest"
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            scripts/image/build.sh --platform linux/amd64,linux/arm64 --push -t "$IMAGE:$VERSION" -t "$IMAGE:latest"
+          else
+            docker pull "$IMAGE:$VERSION"
+            revision=$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMAGE:$VERSION")
+            test "$revision" = "$(git rev-parse HEAD)"
+            docker run --rm --network none "$IMAGE:$VERSION" lab | cmp - dist/openclaw-voice-lab.tar.gz
+            docker run --rm --network none "$IMAGE:$VERSION" plugin | cmp - "dist/moellenbeck-digital-openclaw-local-realtime-voice-$VERSION.tgz"
+          fi
           docker buildx imagetools inspect "$IMAGE:$VERSION"
       - name: Publish the exact npm archive to GitHub Packages
         env:
           NODE_AUTH_TOKEN: ${{ github.token }}
         run: |
-          file="dist/moellenbeck-digital-openclaw-local-realtime-voice-$VERSION.tgz"
+          file="./dist/moellenbeck-digital-openclaw-local-realtime-voice-$VERSION.tgz"
           registry=https://npm.pkg.github.com
           if ! npm view "$PACKAGE@$VERSION" version --registry="$registry" >/dev/null 2>&1; then
             npm publish "$file" --registry="$registry" --ignore-scripts
@@ -97,5 +116,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           awk '/^## / { if (seen++) exit; next } seen' Changelog.md > "$RUNNER_TEMP/notes.md"
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Local Realtime Voice $GITHUB_REF_NAME" \
+          gh release create "$RELEASE_TAG" --verify-tag --title "Local Realtime Voice $RELEASE_TAG" \
             --notes-file "$RUNNER_TEMP/notes.md" dist/*.tgz dist/*.tar.gz dist/*.sha256

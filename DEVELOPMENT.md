@@ -115,6 +115,10 @@ A successful run exits with status zero and prints one JSON line. It includes a 
 
 Use Node 24, Python 3, Go 1.27.5, shasum and Docker with Buildx and Compose. From a clean checkout, run `scripts/check-release.sh v0.1.0`. It builds the npm archive from an explicit file list, prepares the Compose installer, checks both digests, builds the native image and compares its two exports with the exact archives. The Go entry point also supports a fixed TCP relay and a readiness probe. Linux AMD64 and ARM64 builds use static binaries.
 
-The [workflow](.github/workflows/release.yml) checks pull requests and main pushes. The speech tests fetch a checksum-verified public audio fixture on the runner. They use local inference with a simulated agent answer. Publishing runs only on a matching stable version tag after tests pass. The publishing job uses the ephemeral GitHub Actions token with package and release permissions.
+The [workflow](.github/workflows/release.yml) checks pull requests and main pushes. The speech tests fetch a checksum-verified public audio fixture on the runner. They use local inference with a simulated agent answer. Publication starts when a matching stable version tag passes testing. The publishing job uses the ephemeral GitHub Actions token with package and release permissions.
 
 For a new version, update the plugin version, the installed runtime path, the Compose image tag, examples and both changelogs. Push main, check CI and tag the tested commit. The publishing job sends the relay and installer to GHCR, the exact npm tarball to GitHub Packages and the two archives with their SHA-256 files to GitHub Releases. GitHub package visibility is managed independently of repository visibility. Never upload the benchmark targets, the private gateway build, credentials or model caches.
+
+### Resume a partial publication
+
+If the GHCR image exists but the npm upload or release creation failed, run **Test and publish** from main with the original tag in `resume_tag`. The workflow tests the tagged source, checks its commit against the published image and compares both archives before resuming. It leaves the image tags in place and verifies the integrity of any existing npm version. Leave the input empty for a test-only manual run.
