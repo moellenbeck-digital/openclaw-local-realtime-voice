@@ -6,17 +6,17 @@ The `local-realtime-voice` plugin provides German dictation and interruptible Ta
 
 Use Node 24.16 or later in the 24.x line, OpenClaw 2026.12.18, uv, Git, curl, shasum and tar on macOS or Linux. Run the commands as the gateway user. Use a fresh profile for evaluation. For a self-contained test setup with local agent inference, see [Voice Lab](https://github.com/moellenbeck-digital/openclaw-local-realtime-voice/blob/main/private/README.md).
 
-Download the `.tgz` file and its matching `.sha256` file from the [GitHub release](https://github.com/moellenbeck-digital/openclaw-local-realtime-voice/releases/tag/v0.1.0). Verify both in the same directory.
+Download the `.tgz` file and its matching `.sha256` file from the [GitHub release](https://github.com/moellenbeck-digital/openclaw-local-realtime-voice/releases/tag/v0.1.1). Verify both in the same directory.
 
 ```sh
-archive=moellenbeck-digital-openclaw-local-realtime-voice-0.1.0.tgz
+archive=moellenbeck-digital-openclaw-local-realtime-voice-0.1.1.tgz
 shasum -a 256 -c "$archive.sha256"
 ```
 
 Alternatively, use an account with package read access. Follow [GitHub's npm authentication instructions](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry) and keep credentials outside the checkout. The registry command downloads the same archive.
 
 ```sh
-archive=$(npm pack @moellenbeck-digital/openclaw-local-realtime-voice@0.1.0 --ignore-scripts --silent --registry=https://npm.pkg.github.com)
+archive=$(npm pack @moellenbeck-digital/openclaw-local-realtime-voice@0.1.1 --ignore-scripts --silent --registry=https://npm.pkg.github.com)
 ```
 
 ## Set up the runtime and register the plugin
@@ -24,7 +24,7 @@ archive=$(npm pack @moellenbeck-digital/openclaw-local-realtime-voice@0.1.0 --ig
 Inspect the archive first. OpenClaw's `--force` confirms the local source and can replace a plugin with the same ID. The capability flag accepts the transcription and voice providers declared in the manifest.
 
 ```sh
-runtime="$HOME/.local/share/openclaw-local-realtime-voice/0.1.0"
+runtime="$HOME/.local/share/openclaw-local-realtime-voice/0.1.1"
 mkdir -p "$runtime"
 tar -xzf "$archive" -C "$runtime" --strip-components=2 package/runtime
 sh "$runtime/setup-plugin.sh" --stream-only

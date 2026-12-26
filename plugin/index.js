@@ -164,7 +164,7 @@ export default definePluginEntry({
     // package so a linked checkout and an installed archive both work.
     const pkg = api.rootDir ?? resolve(api.source, "..");
     const root = existsSync(resolve(pkg, "runtime/setup-plugin.sh"))
-      ? resolve(homedir(), ".local/share/openclaw-local-realtime-voice/0.1.0")
+      ? resolve(homedir(), ".local/share/openclaw-local-realtime-voice/0.1.1")
       : resolve(pkg, "..");
     api.registerRealtimeTranscriptionProvider({
       id,

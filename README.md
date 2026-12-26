@@ -17,7 +17,7 @@ Speak German to an OpenClaw agent or dictate a message. The same plugin handles 
 The [GHCR image](https://github.com/orgs/moellenbeck-digital/packages/container/package/openclaw-local-realtime-voice) exports the release files and provides the local TCP relay for Compose. Build the speech runtime on your machine so the model weights, eSpeak NG and other native dependencies stay outside the published image.
 
 ```sh
-image=ghcr.io/moellenbeck-digital/openclaw-local-realtime-voice:0.1.0
+image=ghcr.io/moellenbeck-digital/openclaw-local-realtime-voice:0.1.1
 docker run --rm --network none "$image" lab > voice-lab.tar.gz
 tar xzf voice-lab.tar.gz
 cd openclaw-voice-lab

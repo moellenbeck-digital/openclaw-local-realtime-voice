@@ -52,6 +52,10 @@ python3 private/lab.py docker-open
 
 Check services with `docker compose ps -a`. The one-time `model-init` container exits with code 0 on success. It can copy the lab's existing model cache through a read-only mount. The gateway and inference service use an internal Docker network. The TCP relay connects the local browser to that network. Run `./private/docker.sh stop` to stop the stack and retain the named volumes.
 
+### Upgrade from 0.1.0
+
+Stop Compose from the existing project directory. Replace the installer files with the 0.1.1 archive in the same directory and run `./private/docker.sh open` again. The launcher rebuilds the gateway image with the corrected plugin directory permissions. Keep the existing project name, volumes and `.local` directory. No change to host permissions is needed.
+
 ## First conversation
 
 1. Select the intended agent in the top left of the dashboard.

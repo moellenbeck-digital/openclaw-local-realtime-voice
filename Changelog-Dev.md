@@ -1,5 +1,12 @@
 # Developer changelog
 
+## 0.1.1 – 2026-12-26
+
+- `1bc8e02` sets the root-owned plugin directory to 0755 and its files to 0644. The Docker build checks JavaScript and JSON access as the gateway user.
+- `scripts/check-gateway.sh` builds the extracted Voice Lab archive and starts the packaged gateway with networking disabled. CI checks the effective user, read-only plugin access and the active transcription and realtime providers.
+- `200801e` fixes npm publication from a local archive path and adds a workflow for resuming partial releases without changing the existing GHCR image.
+- Updated the npm runtime path, package manifest, Compose relay tag and installation guides for 0.1.1.
+
 ## 0.1.0 – 2026-12-26
 
 This release builds on the initial provider design and licensing notes in `6087a51`.

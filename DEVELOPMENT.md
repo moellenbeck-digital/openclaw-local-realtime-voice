@@ -113,7 +113,7 @@ A successful run exits with status zero and prints one JSON line. It includes a 
 
 ## Release workflow
 
-Use Node 24, Python 3, Go 1.27.5, shasum and Docker with Buildx and Compose. From a clean checkout, run `scripts/check-release.sh v0.1.0`. It builds the npm archive from an explicit file list, prepares the Compose installer, checks both digests, builds the native image and compares its two exports with the exact archives. The Go entry point also supports a fixed TCP relay and a readiness probe. Linux AMD64 and ARM64 builds use static binaries.
+Use Node 24, Python 3, Go 1.27.5, shasum and Docker with Buildx and Compose. From a clean checkout, run `scripts/check-release.sh v0.1.1`. It builds the npm archive from an explicit file list, prepares the Compose installer, checks both digests, builds the native image and compares its two exports with the exact archives. Run `scripts/check-gateway.sh` next to build the private image from the extracted installer. It checks read access as the gateway user, starts the gateway without network access and verifies both active providers through `talk.catalog`. This check never publishes the private image or loads a language model. The Go entry point also supports a fixed TCP relay and a readiness probe. Linux AMD64 and ARM64 builds use static binaries.
 
 The [workflow](.github/workflows/release.yml) checks pull requests and main pushes. The speech tests fetch a checksum-verified public audio fixture on the runner. They use local inference with a simulated agent answer. Publication starts when a matching stable version tag passes testing. The publishing job uses the ephemeral GitHub Actions token with package and release permissions.
 

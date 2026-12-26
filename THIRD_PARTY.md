@@ -1,6 +1,6 @@
 # Third-party licensing notes
 
-## Release scope for v0.1.0
+## Release scope for v0.1.1
 
 Original project code is provided under [Apache-2.0](LICENSE). This inventory distinguishes the published files from the software that users download separately. It describes the reviewed artifacts and is not a legal opinion.
 

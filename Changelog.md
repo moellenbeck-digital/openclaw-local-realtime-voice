@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1 – 2026-12-26
+
+The Docker gateway can now read the German voice plugin as its regular, unprivileged user. This restores Live and dictation when a fresh build made the plugin directory inaccessible.
+
+**Upgrading from 0.1.0** — Stop the existing Voice Lab stack, unpack the new installer into the same project directory and run `./private/docker.sh open` to rebuild. Keep your existing volumes and project name. You do not need to change permissions on your computer.
+
+The native macOS setup and speech models are unchanged. See the [Voice Lab guide](https://github.com/moellenbeck-digital/openclaw-local-realtime-voice/blob/v0.1.1/private/README.md) for setup details.
+
 ## 0.1.0 – 2026-12-26
 
 This first release adds German Live conversations and dictation to OpenClaw. Speak again to interrupt playback. Choose one of two voices and twelve speaking styles.
